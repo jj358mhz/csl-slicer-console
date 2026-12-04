@@ -401,3 +401,34 @@ def test_audit_log_shows_uplynk_actor(app, client, account):
     _login(client)
     page = client.get("/admin/audit?tab=admin").get_data(as_text=True)
     assert "(Uplynk)" in page
+
+
+def test_failover_page_has_workspace_nav_and_badges(app, client, account):
+    with _fetch_returns(_group(), _group(id="g2", name="Slated", active_slicer_id="no_slicer")):
+        fo.refresh_if_due(account)
+    _login(client)
+    page = client.get("/failover").get_data(as_text=True)
+    assert 'class="workspace-nav__chip"' in page and 'data-target="section-Acct"' in page
+    assert 'id="section-Acct"' in page and "account-section__chevron" in page
+    assert 'id="collapse-all-btn"' in page and 'id="expand-all-btn"' in page
+    assert "⛔ 1 on slate" in page
+    assert "csl-console:collapsed-failover-sections" in page
+
+
+def test_refresh_button_forces_a_fetch_with_a_floor(app, client, account):
+    _login(client)
+    with _fetch_returns(_group()) as fetch:
+        r = client.post(f"/failover/accounts/{account.id}/refresh")
+        assert r.status_code == 302 and r.headers["Location"].endswith("/failover#section-Acct")
+        client.post(f"/failover/accounts/{account.id}/refresh")  # within 5 s: skipped
+    assert fetch.call_count == 1
+    assert client.post("/failover/accounts/999/refresh").status_code == 404
+
+
+def test_refresh_button_needs_a_slicer_on_the_account(app, client, account):
+    from app.auth.passwords import hash_password
+
+    db.session.add(User(email="op@example.com", password_hash=hash_password("op-password-123")))
+    db.session.commit()
+    _login(client, "op@example.com", "op-password-123")
+    assert client.post(f"/failover/accounts/{account.id}/refresh").status_code == 403

@@ -881,10 +881,6 @@ form.inline {
 }
 
 /* Failover groups page */
-.failover-account {
-    margin-bottom: 1.5rem;
-}
-
 .failover-account__status {
     font-size: 13px;
     margin: 0.25rem 0 0.75rem;
@@ -951,6 +947,14 @@ form.inline {
     font-size: 13px;
     color: #fcd34d;
     margin-bottom: 0.5rem;
+}
+
+.failover-group__table {
+    overflow-x: auto;
+}
+
+.page-header.failover-page h1 {
+    white-space: nowrap;
 }
 
 .failover-member--active td {

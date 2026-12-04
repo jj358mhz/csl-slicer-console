@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from itertools import groupby
 
-from flask import current_app, jsonify, render_template, request
+from flask import abort, current_app, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.main import bp
@@ -110,8 +110,17 @@ def failover() -> str:
         ((account_rows[aid], vs) for aid, vs in by_account.items()),
         key=lambda pair: pair[0].label,
     )
+    # Header badges, so a collapsed section still shows trouble.
+    summaries = {
+        account.id: {
+            "slate": sum(1 for v in vs if v.on_slate),
+            "spof": sum(1 for v in vs if not v.on_slate and v.single_point_of_failure),
+        }
+        for account, vs in sections
+    }
     return render_template(
         "main/failover.html",
+        summaries=summaries,
         sections=sections,
         total=len(views),
         now_ms=at,
@@ -119,6 +128,21 @@ def failover() -> str:
         can_open=lambda s: s is not None and user_can_control(current_user, s),
         poll_interval=current_app.config["FAILOVER_POLL_INTERVAL"],
     )
+
+
+@bp.route("/failover/accounts/<int:account_id>/refresh", methods=["POST"])
+@login_required
+def failover_refresh(account_id: int):
+    """Fetch one account's failover groups now (the section's Refresh button)."""
+    account = db.session.get(UplynkAccount, account_id)
+    if account is None:
+        abort(404)
+    if not current_user.is_admin and not any(
+        s.uplynk_account_id == account.id for s in current_user.slicers
+    ):
+        abort(403)
+    refresh_if_due(account, force=True)
+    return redirect(url_for("main.failover", _anchor=f"section-{account.label}"))
 
 
 @bp.route("/history")

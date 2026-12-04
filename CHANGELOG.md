@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-04
+
+### ✨ Added
+- **Workspace navigation on the Failover page.** It now has the dashboard's
+  sticky workspace chips, with a group count for each account, and collapsible
+  account sections with Collapse all / Expand all. Collapse state is saved
+  separately from the dashboard's. Section headers show ⛔ on-slate,
+  ▲ no-standby and fetch-error badges, so a collapsed section still shows
+  trouble. A **Refresh** button, in the dashboard's Sync position, fetches that
+  account's groups from Uplynk now, at most once every 5 s. The members table
+  scrolls sideways on narrow screens.
+  ([#93](https://github.com/jj358mhz/csl-slicer-console/issues/93))
+
 ## [1.25.1] - 2026-12-04
 
 ### 🐛 Fixed
