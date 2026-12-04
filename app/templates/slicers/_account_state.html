@@ -6,6 +6,7 @@
     {% with oob=True %}{% include 'slicers/_badge.html' %}{% endwith %}
     {% with oob=True %}{% include 'slicers/_thumb.html' %}{% endwith %}
     {% with oob=True %}{% include 'slicers/_player_health.html' %}{% endwith %}
+    {% with oob=True %}{% include 'slicers/_failover.html' %}{% endwith %}
     <div id="meta-{{ s.id }}" class="slicer-card__meta" hx-swap-oob="true">
         {% include 'slicers/_meta.html' %}
     </div>

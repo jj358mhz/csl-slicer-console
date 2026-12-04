@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title_suffix %} — Failover{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Failover groups</h1>
+  <span class="page-header__meta">
+    {{ total }} group{% if total != 1 %}s{% endif %} ·
+    {% if poll_interval > 0 %}refreshed from Uplynk every {{ poll_interval }} s{% else %}polling is off (FAILOVER_POLL_INTERVAL=0){% endif %}
+  </span>
+</div>
+
+{% for account, views in sections %}
+  <section class="failover-account">
+    <h2>{{ account.label }}</h2>
+    {% if account.failover_error %}
+      <p class="failover-account__status failover-account__status--error">
+        Couldn't fetch failover groups: {{ account.failover_error }}
+        {% if account.failover_groups %}Showing the last copy.{% endif %}
+      </p>
+    {% elif not account.failover_checked_at %}
+      <p class="failover-account__status muted">Not fetched yet.</p>
+    {% endif %}
+
+    {% if not views and account.failover_checked_at and not account.failover_error %}
+      <p class="muted">No failover groups{% if not current_user.is_admin %} with your slicers{% endif %}.</p>
+    {% endif %}
+
+    {% for v in views %}
+      {% set g = v.group %}
+      <div class="card failover-group{% if v.on_slate %} failover-group--slate{% endif %}" id="group-{{ g.id }}">
+        <div class="failover-group__header">
+          <h3 class="failover-group__name">{{ g.name }}</h3>
+          <span class="mono muted">{{ g.group_id }}</span>
+        </div>
+
+        {% if v.on_slate %}
+          <div class="failover-group__alert">⛔ On slate: no slicer is feeding this group's channels.</div>
+        {% elif v.single_point_of_failure %}
+          <div class="failover-group__warn">▲ No healthy standby: if the active slicer fails, the channels go to slate.</div>
+        {% endif %}
+
+        <dl class="failover-group__facts">
+          <div><dt>Active</dt><dd class="mono">{% if v.on_slate %}slate{% elif v.active %}{{ v.active.member.slicer_id }}{% else %}{{ g.active_slicer_id or '—' }}{% endif %}</dd></div>
+          <div><dt>Mode</dt><dd>{{ g.mode or '—' }}</dd></div>
+          <div><dt>Auto failback</dt><dd>{% if g.auto_failback is none %}—{% elif g.auto_failback %}on{% else %}off{% endif %}</dd></div>
+          <div><dt>Encoding</dt><dd>{{ v.hot_warm_label }}</dd></div>
+          <div><dt>Last failover</dt><dd title="{{ g.failover_time_ms|failover_time }}">{% if g.failover_time_ms %}{{ ago(g.failover_time_ms) }}{% else %}never{% endif %}</dd></div>
+          <div><dt>Channels</dt><dd>{% for c in v.channels %}{{ c.desc or c.id }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</dd></div>
+        </dl>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Slicer</th>
+              <th>Role</th>
+              <th>Slicer state</th>
+              <th>Host</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in v.members %}
+              <tr class="failover-member{% if m.role == 'active' %} failover-member--active{% endif %}">
+                <td>{{ m.member.order or '—' }}</td>
+                <td class="mono">
+                  {% if can_open(m.slicer) %}
+                    <a href="{{ url_for('main.index', _anchor='slicer-' ~ m.slicer.id) }}">{{ m.member.slicer_id }}</a>
+                  {% else %}
+                    {{ m.member.slicer_id }}
+                    {% if m.slicer is none %}<span class="badge" title="Not a slicer in this console">external</span>{% endif %}
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge badge--failover badge--failover--{{ m.role }}">
+                    {%- if m.role == 'slate' %}on slate
+                    {%- elif m.role == 'unhealthy' %}unhealthy
+                    {%- else %}{{ m.role }}{% endif -%}
+                  </span>
+                  {% if m.role == 'unhealthy' %}<span class="muted">until {{ m.blocked_until_ms|failover_time }}</span>{% endif %}
+                  {% if m.role != 'disabled' and not m.member.enabled %}<span class="muted">· failover disabled</span>{% endif %}
+                </td>
+                <td>{{ m.member.state_label }}</td>
+                <td class="mono muted">{{ m.member.hostname or '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+  </section>
+{% else %}
+  <p class="muted">No Uplynk accounts{% if not current_user.is_admin %} with your slicers{% endif %}.</p>
+{% endfor %}
+
+{% if poll_interval > 0 %}
+<script>
+  // Reload while visible so roles stay current; the server throttles fetches.
+  setInterval(() => { if (document.visibilityState === 'visible') location.reload(); }, {{ [poll_interval, 15]|max * 1000 }});
+</script>
+{% endif %}
+{% endblock %}

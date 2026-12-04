@@ -73,7 +73,7 @@
         {% for e in admin_events %}
           <tr>
             <td class="mono">{{ e.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-            <td>{% if e.actor %}{{ e.actor.email }}{% else %}<span class="muted">(deleted)</span>{% endif %}</td>
+            <td>{% if e.actor %}{{ e.actor.email }}{% elif e.category == 'failover' %}<span class="muted">(Uplynk)</span>{% else %}<span class="muted">(deleted)</span>{% endif %}</td>
             <td class="mono">{{ e.category }}</td>
             <td class="mono">{{ e.action }}</td>
             <td class="mono">{{ e.target or '' }}</td>

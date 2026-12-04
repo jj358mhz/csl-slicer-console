@@ -1,0 +1,18 @@
+{# Failover group chips (#89): one per group the slicer is in, with its role.
+   Rendered in the card and as an OOB swap by account polling. #}
+{%- set entries = failover.get(s.id, []) if failover else [] -%}
+<span id="failover-{{ s.id }}" class="slicer-card__failover"{% if oob %} hx-swap-oob="true"{% endif %}>
+{%- for view, m in entries -%}
+    {%- set g = view.group -%}
+    {%- set active = view.active -%}
+    <a class="badge badge--failover badge--failover--{{ m.role }}"
+       href="{{ url_for('main.failover', _anchor='group-' ~ g.id) }}"
+       title="Failover group {{ g.name }}{% if view.on_slate %}: ON SLATE, no slicer is feeding its channels{% elif active %}: {{ active.member.slicer_id }} is active{% endif %}{% if m.role == 'unhealthy' %}. This slicer is ineligible (unhealthy) until {{ m.blocked_until_ms|failover_time }}{% elif m.role == 'disabled' %}. Failover is disabled on this slicer{% elif m.role == 'standby' and m.member.order %}. Standby #{{ m.member.order }}{% endif %}{% if view.single_point_of_failure and not view.on_slate %}. No healthy standby{% endif %}. Last failover {{ g.failover_time_ms|failover_time }}. Open failover groups.">
+        {%- if m.role == 'slate' %}⛔ On slate
+        {%- elif m.role == 'active' %}⇄ Active
+        {%- elif m.role == 'unhealthy' %}⇄ Unhealthy
+        {%- elif m.role == 'disabled' %}⇄ Disabled
+        {%- else %}⇄ Standby{% if m.member.order %} #{{ m.member.order }}{% endif %}{% endif -%}
+    </a>
+{%- endfor -%}
+</span>

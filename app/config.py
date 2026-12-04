@@ -37,6 +37,8 @@ class Config:
 
         self.UPLYNK_API_BASE = os.getenv("UPLYNK_API_BASE", "https://services.uplynk.com")
         self.DISCOVERY_SYNC_INTERVAL = int(os.getenv("DISCOVERY_SYNC_INTERVAL", "15"))
+        # Seconds between failover group fetches per account (#89); 0 = off.
+        self.FAILOVER_POLL_INTERVAL = int(os.getenv("FAILOVER_POLL_INTERVAL", "30"))
         # player-test-harness, for "▶ Player" links on slicer cards (empty = no links).
         self.PLAYER_BASE_URL = os.getenv("PLAYER_BASE_URL", "").strip().rstrip("/")
         # Bearer token the player presents to /api/slicers/<id>/settings (empty = API off).
