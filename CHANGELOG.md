@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.1] - 2026-12-04
+
+### 🐛 Fixed
+- **The header nav no longer breaks into stacked words.** The Failover link
+  added in 1.25.0 pushed the admin nav past the header's width, so items like
+  "My History" and "Sign out" wrapped inside themselves. Items now stay on one
+  line, the signed-in email moves to the Sign out button's tooltip so the admin
+  nav fits on one row, and if space still runs out, whole items wrap to a
+  second line.
+  ([#91](https://github.com/jj358mhz/csl-slicer-console/issues/91))
+
 ## [1.25.0] - 2026-12-03
 
 ### ✨ Added

@@ -45,10 +45,9 @@
             <a href="{{ url_for('admin.list_users') }}" class="site-header__link">Users</a>
             <a href="{{ url_for('admin.list_accounts') }}" class="site-header__link">Uplynk Accounts</a>
             {% endif %}
-            <span class="site-header__user">{{ current_user.email }}</span>
             <form method="post" action="{{ url_for('auth.logout') }}" class="site-header__logout">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="link-button">Sign out</button>
+                <button type="submit" class="link-button" title="Signed in as {{ current_user.email }}">Sign out</button>
             </form>
             {% endif %}
         </nav>
