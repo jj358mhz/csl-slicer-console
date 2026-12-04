@@ -2,17 +2,63 @@
 {% block title_suffix %} — Failover{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="page-header failover-page">
   <h1>Failover groups</h1>
-  <span class="page-header__meta">
-    {{ total }} group{% if total != 1 %}s{% endif %} ·
-    {% if poll_interval > 0 %}refreshed from Uplynk every {{ poll_interval }} s{% else %}polling is off (FAILOVER_POLL_INTERVAL=0){% endif %}
-  </span>
+  <div class="page-header__controls">
+    <span class="page-header__meta">
+      {{ total }} group{% if total != 1 %}s{% endif %} ·
+      {% if poll_interval > 0 %}refreshed every {{ poll_interval }} s{% else %}polling is off{% endif %}
+    </span>
+    {% if sections %}
+      <button type="button" class="btn-ghost" id="collapse-all-btn">Collapse all</button>
+      <button type="button" class="btn-ghost" id="expand-all-btn">Expand all</button>
+    {% endif %}
+  </div>
 </div>
 
+{% if sections %}
+  <nav class="workspace-nav" id="workspace-nav" aria-label="Jump to workspace">
+    {% for account, views in sections %}
+      <a href="#section-{{ account.label }}"
+         class="workspace-nav__chip"
+         data-target="section-{{ account.label }}">
+        {{ account.label }}
+        <span class="workspace-nav__chip-count">({{ views|length }})</span>
+      </a>
+    {% endfor %}
+  </nav>
+{% endif %}
+
 {% for account, views in sections %}
-  <section class="failover-account">
-    <h2>{{ account.label }}</h2>
+  {% set summary = summaries[account.id] %}
+  <section class="account-section failover-account"
+           id="section-{{ account.label }}"
+           data-section="{{ account.label }}">
+    <div class="account-section__header">
+      <h2 class="account-section__title">
+        <span class="account-section__chevron" aria-hidden="true">▶</span>
+        {{ account.label }}
+        <span class="account-section__count">({{ views|length }})</span>
+      </h2>
+      <div class="account-section__actions">
+        {% if summary.slate %}
+          <span class="badge badge--failover badge--failover--slate">⛔ {{ summary.slate }} on slate</span>
+        {% endif %}
+        {% if summary.spof %}
+          <span class="badge badge--failover badge--failover--unhealthy"
+                title="Groups with no healthy standby">▲ {{ summary.spof }} no standby</span>
+        {% endif %}
+        {% if account.failover_error %}
+          <span class="badge badge--failover badge--failover--unhealthy" title="{{ account.failover_error }}">fetch error</span>
+        {% endif %}
+        <form method="post" action="{{ url_for('main.failover_refresh', account_id=account.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn-ghost account-section__action"
+                  title="Fetch this account's failover groups from Uplynk now">Refresh</button>
+        </form>
+      </div>
+    </div>
+    <div class="account-section__body">
     {% if account.failover_error %}
       <p class="failover-account__status failover-account__status--error">
         Couldn't fetch failover groups: {{ account.failover_error }}
@@ -49,6 +95,7 @@
           <div><dt>Channels</dt><dd>{% for c in v.channels %}{{ c.desc or c.id }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</dd></div>
         </dl>
 
+        <div class="failover-group__table">
         <table class="data-table">
           <thead>
             <tr>
@@ -86,13 +133,19 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     {% endfor %}
+    </div>
   </section>
 {% else %}
   <p class="muted">No Uplynk accounts{% if not current_user.is_admin %} with your slicers{% endif %}.</p>
 {% endfor %}
 
+<script src="{{ url_for('static', filename='js/workspace_sections.js') }}"></script>
+<script>
+  initWorkspaceSections({storageKey: 'csl-console:collapsed-failover-sections'});
+</script>
 {% if poll_interval > 0 %}
 <script>
   // Reload while visible so roles stay current; the server throttles fetches.

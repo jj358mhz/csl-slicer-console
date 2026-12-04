@@ -33,6 +33,9 @@ HOT_WARM_LABELS = {0: "Hot-Hot", 1: "Hot-Warm"}
 
 AUDIT_CATEGORY = "failover"
 
+#: Seconds between forced refreshes of one account.
+FORCE_MIN_INTERVAL = 5
+
 # Roles, most urgent first.
 ROLE_SLATE = "slate"
 ROLE_ACTIVE = "active"
@@ -78,15 +81,14 @@ def fmt_ago(ms: int | None, at_ms: int) -> str:
 # Refresh
 
 
-def _claim(account: UplynkAccount, interval: int) -> bool:
+def _claim(account: UplynkAccount, min_age: int) -> bool:
     """Atomically mark the account as being refreshed, if it's due.
 
     The conditional UPDATE means only one worker/viewer wins each interval,
     so Uplynk sees one request per account and a change is audited once.
     """
     now = datetime.now(UTC)
-    # A few seconds' slack so a 30 s dashboard poll isn't skipped by jitter.
-    cutoff = now - timedelta(seconds=max(interval - 5, 1))
+    cutoff = now - timedelta(seconds=min_age)
     result = db.session.execute(
         update(UplynkAccount)
         .where(UplynkAccount.id == account.id)
@@ -115,7 +117,10 @@ def refresh_if_due(account: UplynkAccount, *, force: bool = False) -> bool:
     interval = current_app.config["FAILOVER_POLL_INTERVAL"]
     if account.is_paused or (interval <= 0 and not force):
         return False
-    if not _claim(account, 0 if force else interval):
+    # A forced refresh (the page's Refresh button) still waits a few seconds
+    # between fetches, so repeated clicks don't hammer Uplynk.
+    # A few seconds' slack so a 30 s dashboard poll isn't skipped by jitter.
+    if not _claim(account, FORCE_MIN_INTERVAL if force else max(interval - 5, 1)):
         return False
 
     try:

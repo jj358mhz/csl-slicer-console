@@ -2,9 +2,10 @@
 // sections, Collapse all / Expand all, and the sticky chip nav with scrollspy.
 // With persist: false every section starts open and nothing is remembered, for
 // pages where a saved collapse could hide something the user must see.
-window.initWorkspaceSections = function ({persist = true} = {}) {
+// storageKey keeps a page's collapse state apart from the dashboard's.
+window.initWorkspaceSections = function ({persist = true, storageKey = 'csl-console:collapsed-sections'} = {}) {
     // ---- Collapsible sections ----
-    const STORAGE_KEY = 'csl-console:collapsed-sections';
+    const STORAGE_KEY = storageKey;
     const sections = document.querySelectorAll('.account-section');
 
     function loadCollapsed() {
@@ -37,7 +38,7 @@ window.initWorkspaceSections = function ({persist = true} = {}) {
         });
         // A link to one slicer (#slicer-<id>, e.g. from the player) opens
         // its section for this visit without changing the saved state.
-        const target = location.hash.startsWith('#slicer-')
+        const target = /^#(slicer|group)-/.test(location.hash)
             ? document.getElementById(location.hash.slice(1))
             : null;
         if (target) {
