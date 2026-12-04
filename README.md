@@ -50,6 +50,11 @@ control buttons, and full audit trails.
   so each slicer keeps its own settings, and explains each result's HTTP status with a retry. Needs a key
   with `video.services.ingest.slicer.cloudslicer.live:write`; accounts without
   it get a warning.
+- ⇄ **Failover group monitoring** — each slicer in a Live Slicer failover
+  group shows its role (Active, Standby #n, Unhealthy, Disabled, or On slate),
+  and the **Failover** page lists every group's members, mode, encoding,
+  channels and last failover. Failovers are written to *Admin Activity*. Polled
+  once per `FAILOVER_POLL_INTERVAL` per account with the account's legacy key.
 - ✅ **Batch operations** — checkbox per card, section select-all, floating
   action bar, parallel fire against selected slicers, confirmation modal
   for state-changing actions, even on a single selected slicer.
@@ -59,7 +64,7 @@ control buttons, and full audit trails.
     - *Slicer Control*: every `/blackout`, `/content_start`, `/state`,
       `/status` attempt with actor, status code, and response snippet.
     - *Admin Activity*: every user CRUD, account CRUD, slicer CRUD, and sync
-      event.
+      event, plus failovers seen in Uplynk.
 - 🎨 **Uplynk-inspired UI** — dark near-black surfaces, magenta (`#ec1e79`)
   accent, semantic state colors. Design language shared with
   `scte-plugin-generator` for a unified Utility Pi look.
@@ -226,6 +231,7 @@ committed to Git.
 | `GUNICORN_WORKERS`         | Worker count (default 3)                                   |
 | `UPLYNK_API_BASE`          | Uplynk v4 API base (default `https://services.uplynk.com`) |
 | `DISCOVERY_SYNC_INTERVAL`  | Auto-sync interval in minutes (0 = disabled)               |
+| `FAILOVER_POLL_INTERVAL`   | Seconds between failover group fetches per account (0 = off) |
 | `PLAYER_BASE_URL`          | player-test-harness URL for "▶ Player" links (optional)    |
 | `PLAYER_API_TOKEN`         | Token the player sends to read slicer settings (optional)  |
 | `PLAYER_API_URL`           | Player URL for channel health badges (default `PLAYER_BASE_URL`) |

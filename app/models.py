@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -84,12 +85,23 @@ class UplynkAccount(Base):
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # A paused account isn't synced or polled, and its slicers are left out of lists.
     is_paused: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Failover groups (#89): when they were last fetched (also the claim that
+    # throttles refreshes across workers) and the last fetch error, if any.
+    failover_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    failover_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
 
     slicers: Mapped[list[Slicer]] = relationship(
         back_populates="uplynk_account", cascade="all, delete-orphan"
+    )
+    failover_groups: Mapped[list[FailoverGroup]] = relationship(
+        back_populates="uplynk_account",
+        cascade="all, delete-orphan",
+        order_by="FailoverGroup.name",
     )
 
     @property
@@ -258,6 +270,47 @@ class SlicerStar(Base):
     starred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+
+
+class FailoverGroup(Base):
+    """A Live Slicer failover group as last fetched from Uplynk (#89).
+
+    Read-only mirror of GET /api/v4/failover-groups, refreshed by the
+    account poll. Members are matched to console slicers when rendering.
+    """
+
+    __tablename__ = "failover_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    uplynk_account_id: Mapped[int] = mapped_column(
+        ForeignKey("uplynk_accounts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    group_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    auto_failback: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    hot_warm: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # A member's slicer id, "no_slicer" when on slate, or None.
+    active_slicer_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Unix ms of the last failover, as Uplynk reports it.
+    failover_time_ms: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # JSON lists: [{id, desc}] and FailoverMember.to_dict() items.
+    channels_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    members_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint("uplynk_account_id", "group_id", name="uq_account_failover_group"),
+    )
+
+    uplynk_account: Mapped[UplynkAccount] = relationship(back_populates="failover_groups")
+
+    def __repr__(self) -> str:
+        return f"<FailoverGroup {self.name}>"
 
 
 class AuditEvent(Base):

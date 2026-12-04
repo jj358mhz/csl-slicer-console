@@ -6,6 +6,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-03
+
+### ✨ Added
+- **Failover group monitoring (read-only).** A slicer in a Live Slicer failover
+  group shows a chip next to its name with its role: ⇄ Active, Standby #n,
+  Unhealthy (with the time it's ineligible until) or Disabled. Every member's
+  card shows ⛔ On slate when the group is switched to slate. A new **Failover**
+  page lists each group with its active slicer, mode, auto failback, hot/warm
+  encoding, channels, last failover and members (slicers outside the console
+  are marked external), and warns when a group has no healthy standby. Admins
+  see every group; other users see the groups that include their slicers.
+  ([#89](https://github.com/jj358mhz/csl-slicer-console/issues/89))
+- **Failovers in the audit log.** When the active slicer changes, the group goes
+  to slate, or a failover happens and reverts between polls, Admin Activity gets
+  a `failover` event with the actor *(Uplynk)*.
+- **`FAILOVER_POLL_INTERVAL`** (seconds, default 30, 0 = off). The dashboard's
+  account poll fetches `GET /api/v4/failover-groups` at most once per interval
+  per account, however many people are watching. The call uses Uplynk's classic
+  v4 signing with the account's workspace ID and legacy API key, so no new
+  credentials are needed.
+
 ## [1.24.2] - 2026-11-09
 
 ### 📚 Docs

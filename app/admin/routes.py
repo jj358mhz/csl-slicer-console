@@ -431,7 +431,7 @@ def audit_log():
             all_users=all_users,
             all_slicers=all_slicers,
             filters={"actor_id": actor_id, "category": category},
-            categories=["user", "uplynk_account", "slicer", "sync"],
+            categories=["user", "uplynk_account", "slicer", "sync", "failover"],
         )
 
     # Default: slicer control tab

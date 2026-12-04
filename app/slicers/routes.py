@@ -10,6 +10,7 @@ from flask_login import current_user, login_required
 
 from app.models import Slicer, SlicerStar, UplynkAccount, db
 from app.player import channel_health
+from app.slicers.failover import refresh_if_due, roles_for
 from app.slicers.service import (
     SlicerAccessDenied,
     control_slicer,
@@ -239,6 +240,13 @@ def account_states(account_id: int):
             assigned_ids = {s.id for s in current_user.slicers}
             visible = [s for s in account.slicers if s.is_active and s.id in assigned_ids]
 
+    # Failover groups (#89): fetched at most once per interval per account,
+    # whichever viewer's poll gets there first. Never raises.
+    refresh_if_due(account)
+
     return render_template(
-        "slicers/_account_state.html", slicers=visible, player_health=channel_health()
+        "slicers/_account_state.html",
+        slicers=visible,
+        player_health=channel_health(),
+        failover=roles_for(visible),
     )

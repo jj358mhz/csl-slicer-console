@@ -842,6 +842,113 @@ form.inline {
     border-color: rgba(224, 82, 82, 0.45);
 }
 
+/* Failover group chips (#89) */
+.slicer-card__failover .badge {
+    margin-left: 0.4rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.badge--failover--active {
+    background: rgba(56, 189, 248, 0.12);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.4);
+}
+
+.badge--failover--standby,
+.badge--failover--disabled {
+    color: var(--text-dim);
+}
+
+.badge--failover--unhealthy {
+    background: rgba(245, 158, 11, 0.14);
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, 0.4);
+}
+
+.badge--failover--slate {
+    background: rgba(224, 82, 82, 0.22);
+    color: #fecaca;
+    border-color: var(--error);
+}
+
+/* Failover groups page */
+.failover-account {
+    margin-bottom: 1.5rem;
+}
+
+.failover-account__status {
+    font-size: 13px;
+    margin: 0.25rem 0 0.75rem;
+}
+
+.failover-account__status--error {
+    color: #fca5a5;
+}
+
+.failover-group {
+    margin-bottom: 1rem;
+    scroll-margin-top: 5rem;
+}
+
+.failover-group:target {
+    border-color: var(--border-focus);
+}
+
+.failover-group--slate {
+    border-color: var(--error);
+}
+
+.failover-group__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.failover-group__name {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.failover-group__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+.failover-group__facts dt {
+    display: inline;
+    color: var(--text-dim);
+}
+
+.failover-group__facts dd {
+    display: inline;
+    margin: 0 0 0 0.3rem;
+}
+
+.failover-group__alert {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fecaca;
+    margin-bottom: 0.5rem;
+}
+
+.failover-group__warn {
+    font-size: 13px;
+    color: #fcd34d;
+    margin-bottom: 0.5rem;
+}
+
+.failover-member--active td {
+    background: rgba(56, 189, 248, 0.06);
+}
+
 .slicer-card__player:hover {
     color: var(--accent);
 }

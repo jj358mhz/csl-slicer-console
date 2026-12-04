@@ -37,6 +37,7 @@
             {% if current_user.is_authenticated %}
             <a href="{{ url_for('main.index') }}" class="site-header__link">Dashboard</a>
             <a href="{{ url_for('main.history') }}" class="site-header__link">My History</a>
+            <a href="{{ url_for('main.failover') }}" class="site-header__link">Failover</a>
             {% if current_user.is_admin %}
             <a href="{{ url_for('admin.audit_log') }}" class="site-header__link">Audit Log</a>
             <a href="{{ url_for('admin.list_slicers') }}" class="site-header__link">Slicers</a>

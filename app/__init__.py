@@ -61,6 +61,10 @@ def create_app(config: Config | None = None) -> Flask:
 
     app.add_template_filter(fmt_age, "player_age")
 
+    from app.slicers.failover import fmt_failover_time
+
+    app.add_template_filter(fmt_failover_time, "failover_time")
+
     # Expose app version to all templates
     @app.context_processor
     def inject_version() -> dict:
