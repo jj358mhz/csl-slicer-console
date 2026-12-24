@@ -280,16 +280,20 @@ GitHub Actions runs on every push:
 
 - **`.github/workflows/ci.yml`** — `ruff check` + `ruff format --check` +
   `pytest` on every PR and non-main push.
-- **`.github/workflows/deploy.yml`** — on push to `main`, SSHes into the
-  Utility Pi, `git pull`, `docker compose up -d --build`, and prunes stale
+- **`.github/workflows/deploy.yml`** — on push to `main`, joins the tailnet
+  (Tailscale, ephemeral `tag:ci` node), SSHes into the Utility Pi at its
+  tailnet address (no inbound port at home), `git pull`, `docker compose up -d --build`, and prunes stale
   images. Portainer also polls the repo and keeps its managed copy in sync.
 - **Version badge** — the deploy workflow injects `git describe --tags
   --always --dirty` as a Docker build arg (`APP_VERSION`), surfaced as a
   magenta pill in the top nav so you can see at a glance which release
   (or unreleased main commit) is running.
 
-Secrets required for `deploy.yml`: `DEPLOY_HOST`, `DEPLOY_USER`,
-`DEPLOY_SSH_KEY` (dedicated deploy keypair, `authorized_keys` entry on the Pi).
+Secrets required for `deploy.yml`: `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET`
+(the Tailscale OAuth client, `tag:ci`; 1Password "Tailscale OAuth - GitHub
+deploys"), `DEPLOY_HOST` (the Pi's tailnet address), `DEPLOY_USER` and
+`DEPLOY_SSH_KEY` (dedicated deploy keypair; public half in ansible-homelab
+`deploy_ssh_keys/ci_keys/`, installed on the Pi only).
 
 ## 🧪 Test coverage (95 tests)
 
