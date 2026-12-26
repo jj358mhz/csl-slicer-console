@@ -1,9 +1,12 @@
 # =============================================================================
 # csl-slicer-console — Portainer-managed stack
 # =============================================================================
-# Deployed from GitHub via SSH → git pull → docker compose up --build on the
-# Utility Pi. Fronted by Caddy at csl.telcomjj.com — see the caddy/Caddyfile
-# in homelab-utility for the reverse-proxy snippet.
+# Portainer owns this stack (Git-backed, this file). It runs the image GitHub
+# Actions publishes to GHCR (.github/workflows/deploy.yml) and re-pulls it on
+# every redeploy. The version is baked into the image at build time. There is
+# deliberately no `build:` here: with one, Portainer builds from source on the
+# Pi before pulling. The local and dev overlays add `build:` themselves.
+# Fronted by Caddy at csl.telcomjj.com (caddy/Caddyfile in homelab-utility).
 #
 # Networking:
 #   - Container exposes port 5000 on the internal `web` network only.
@@ -13,14 +16,9 @@
 
 services:
   csl-slicer-console:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        APP_VERSION: ${APP_VERSION:-dev}
-    image: csl-slicer-console:latest
+    image: ghcr.io/jj358mhz/csl-slicer-console:latest
     container_name: csl-slicer-console
-    pull_policy: never
+    pull_policy: always
     environment:
       - TZ=America/Los_Angeles
       - SECRET_KEY=${SECRET_KEY}
@@ -37,7 +35,6 @@ services:
       - AUTHENTIK_GATE_SECRET=${AUTHENTIK_GATE_SECRET:-}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - GUNICORN_WORKERS=${GUNICORN_WORKERS:-3}
-      - APP_VERSION=${APP_VERSION:-dev}
     restart: unless-stopped
     expose:
       - "5000"

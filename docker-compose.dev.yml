@@ -3,7 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     image: csl-slicer-console:dev
+    pull_policy: build
     ports:
       - "${WEB_PORT:-5050}:5000"
     environment:

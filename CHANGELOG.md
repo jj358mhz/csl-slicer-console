@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.1] - 2026-12-25
+
+### 🧹 Changed
+- Portainer now deploys the console. GitHub Actions builds the arm64 image
+  (version baked in) and pushes it to `ghcr.io/jj358mhz/csl-slicer-console`,
+  then calls the Portainer stack's webhook from the Pi and waits for the new
+  commit and version to be running and healthy. The stack runs the published
+  image (`pull_policy: always`); `build:` lives only in the local and dev
+  overlays, so nothing is built on the Pi. Before, the workflow ran `docker
+  compose up --build` from `~/git` on the Pi, and Portainer's own copy of the
+  stack fell 69 commits behind; on 2026-12-25 starting the stack from Portainer
+  rebuilt the image from that copy, and the app crash-looped because its
+  migrations didn't include the database's revision.
+
 ## [1.26.0] - 2026-12-04
 
 ### ✨ Added

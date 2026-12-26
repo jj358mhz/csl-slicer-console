@@ -280,16 +280,31 @@ GitHub Actions runs on every push:
 
 - **`.github/workflows/ci.yml`** — `ruff check` + `ruff format --check` +
   `pytest` on every PR and non-main push.
-- **`.github/workflows/deploy.yml`** — on push to `main`, joins the tailnet
-  (Tailscale, ephemeral `tag:ci` node), SSHes into the Utility Pi at its
-  tailnet address (no inbound port at home), `git pull`, `docker compose up -d --build`, and prunes stale
-  images. Portainer also polls the repo and keeps its managed copy in sync.
-- **Version badge** — the deploy workflow injects `git describe --tags
-  --always --dirty` as a Docker build arg (`APP_VERSION`), surfaced as a
-  magenta pill in the top nav so you can see at a glance which release
-  (or unreleased main commit) is running.
+- **`.github/workflows/deploy.yml`** — on push to `main`, on `v*` tags, and
+  on demand. Portainer is the only thing that deploys the console:
+  1. **Build:** on GitHub's arm64 runner, pushed to
+     `ghcr.io/jj358mhz/csl-slicer-console` as `:latest`, `:sha-<short>`, and
+     `:<version>` on tags.
+  2. **Deploy:** joins the tailnet (Tailscale, ephemeral `tag:ci` node) and
+     SSHes into the Utility Pi on port 22, the only port the tailnet policy
+     allows CI (no inbound port at home). On the Pi it calls the Portainer
+     stack's webhook on `localhost:9443`. Portainer pulls the repo and the
+     image (`pull_policy: always`) and recreates the container. The step waits
+     until the container reports this build's commit and version and is
+     healthy, then prunes old images.
 
-Secrets required for `deploy.yml`: `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET`
+  The Portainer stack (`csl-slicer-console`, Git-backed on this repo's
+  `docker-compose.yml`) has the webhook, **re-pull image** and **force
+  redeployment** on (a tag push has the same commit as the merge before it),
+  and polling off (a poll could redeploy before the new image is pushed). Its
+  environment variables hold the secrets. Never run `docker compose up
+  --build` on the Pi.
+- **Version badge** — the build bakes `git describe --tags --always` into the
+  image (`APP_VERSION`), surfaced as a magenta pill in the top nav so you can
+  see at a glance which release (or unreleased main commit) is running.
+
+Secrets required for `deploy.yml`: `PORTAINER_WEBHOOK_ID` (the ID at the end
+of the stack's webhook URL), `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET`
 (the Tailscale OAuth client, `tag:ci`; 1Password "Tailscale OAuth - GitHub
 deploys"), `DEPLOY_HOST` (the Pi's tailnet address), `DEPLOY_USER` and
 `DEPLOY_SSH_KEY` (dedicated deploy keypair; public half in ansible-homelab
